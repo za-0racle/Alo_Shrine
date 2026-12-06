@@ -1,4 +1,5 @@
 import { database, respondError } from './_lib/database.js';
+import { postSlugSchema } from './_lib/validation.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -10,7 +11,7 @@ export default async function handler(req, res) {
     const sql = database();
     const slug = req.query?.slug;
     if (slug !== undefined) {
-      if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 120) {
+      if (!postSlugSchema.safeParse(slug).success) {
         return res.status(400).json({ error: 'Invalid post slug.' });
       }
       const rows = await sql`SELECT slug, title, excerpt, body, category, published_at FROM alo_site.posts WHERE slug = ${slug} AND status = 'published' AND published_at <= now() LIMIT 1`;

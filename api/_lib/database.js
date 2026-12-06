@@ -1,11 +1,11 @@
 import { neon } from '@neondatabase/serverless';
+import { runtimeDatabaseUrl } from './environment.js';
 
 export function database() {
-  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured');
-  return neon(process.env.DATABASE_URL);
+  return neon(runtimeDatabaseUrl());
 }
 
 export function respondError(res, error) {
-  console.error('Backend request failed:', error.message);
+  console.error('Backend request failed');
   return res.status(503).json({ error: 'The service is temporarily unavailable.' });
 }
