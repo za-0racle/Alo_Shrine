@@ -28,8 +28,8 @@ requestCode.addEventListener('submit', async (event) => {
   const button = requestCode.querySelector('[type=submit]');
   button.disabled = true; status.textContent = 'Sending code…';
   try {
-    const { error } = await auth.emailOtp.requestPasswordReset({ email: setupEmail.value.trim() });
-    if (error) throw error;
+    const { data, error } = await auth.emailOtp.requestPasswordReset({ email: setupEmail.value.trim() });
+    if (error || data?.success !== true) throw error || new Error('Unexpected response');
     showForm(setPassword);
     status.textContent = 'If the account can receive a code, check your email, including your spam folder.';
     document.querySelector('#setup-code').focus();
@@ -45,8 +45,8 @@ setPassword.addEventListener('submit', async (event) => {
   const button = setPassword.querySelector('[type=submit]');
   button.disabled = true; status.textContent = 'Saving password…';
   try {
-    const { error } = await auth.emailOtp.resetPassword({ email: setupEmail.value.trim(), otp: document.querySelector('#setup-code').value.trim(), password: password.value });
-    if (error) throw error;
+    const { data, error } = await auth.emailOtp.resetPassword({ email: setupEmail.value.trim(), otp: document.querySelector('#setup-code').value.trim(), password: password.value });
+    if (error || data?.success !== true) throw error || new Error('Unexpected response');
     document.querySelector('#admin-email').value = setupEmail.value.trim();
     setPassword.reset(); showForm(login);
     status.textContent = 'Password saved. You can now sign in.';
