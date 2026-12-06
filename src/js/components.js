@@ -1,4 +1,4 @@
-import { profile } from "../data/profile.js";
+﻿import { profile } from "../data/profile.js";
 import { socialLinks } from "../data/social-links.js";
 
 const nav = [
@@ -6,7 +6,7 @@ const nav = [
   ["About", "/about.html"],
   ["Projects", "/projects.html"],
   ["Oracle TEK", "/oracle-tek.html"],
-  ["Writing", "/writing.html"],
+  ["Blog", "/blog.html"],
 ];
 const svg = (paths) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">${paths}</svg>`;
@@ -103,7 +103,7 @@ export function renderFooter() {
     })
     .join("");
 
-  return `<footer class="site-footer"><div class="container footer-grid"><div><a class="brand footer-brand" href="/"><span class="brand-mark"><img src="/images/brand/oracle-tek-mark.png" alt="" width="38" height="38"></span><span><strong>${profile.name}</strong><small>${profile.identity}</small></span></a><p>Tech Educator &bull; Data Analyst &bull; Digital Solutions Creator</p></div><div><h2>Explore</h2><div class="footer-links"><a href="/about.html">About</a><a href="/projects.html">Projects</a><a href="/writing.html">Writing</a></div></div><div><h2>Business</h2><p>Oracle TEK Global Solutions</p><a class="text-link" href="/oracle-tek.html">Explore Oracle TEK &rarr;</a></div><div><h2>Connect</h2><div class="footer-socials">${socials}</div><a class="text-link" href="/writing.html">Read my writing &rarr;</a></div></div><div class="container footer-bottom"><span>&copy; 2026 ${profile.name}. All rights reserved.</span><span>${profile.message}</span></div></footer>`;
+  return `<footer class="site-footer"><div class="container footer-grid"><div><a class="brand footer-brand" href="/"><span class="brand-mark"><img src="/images/brand/oracle-tek-mark.png" alt="" width="38" height="38"></span><span><strong>${profile.name}</strong><small>${profile.identity}</small></span></a><p>Tech Educator &bull; Data Analyst &bull; Digital Solutions Creator</p></div><div><h2>Explore</h2><div class="footer-links"><a href="/about.html">About</a><a href="/projects.html">Projects</a><a href="/writing.html">Writing</a></div></div><div><h2>Business</h2><p>Oracle TEK Global Solutions</p><a class="text-link" href="/oracle-tek.html">Explore Oracle TEK &rarr;</a></div><div><h2>Connect</h2><div class="footer-socials">${socials}</div><a class="text-link" href="/writing.html">Read my writing &rarr;</a></div></div><div class="container footer-bottom"><span>&copy; 2026 ${profile.name}. All rights reserved. &middot; <a href="/admin.html">Admin</a></span><span>${profile.message}</span></div></footer>`;
 }
 export function renderFloatingActions() {
   const whatsapp = socialLinks.find((item) => item.label === "WhatsApp")?.url;
@@ -115,3 +115,4 @@ export const tags = (items) =>
   `<div class="tags">${items.map((item) => `<span>${item}</span>`).join("")}</div>`;
 export const projectGraphic = (label, index = 0) =>
   `<div class="project-visual visual-${index % 4}" role="img" aria-label="Graphic for ${label}"><span>${String(index + 1).padStart(2, "0")}</span><strong>${label}</strong><i aria-hidden="true"></i></div>`;
+

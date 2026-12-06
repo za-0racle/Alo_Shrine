@@ -427,6 +427,9 @@
 .contact-list span {
   color: var(--muted);
 }
+.form[hidden] {
+  display: none;
+}
 .form {
   display: grid;
   gap: 18px;
