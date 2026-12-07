@@ -20,7 +20,7 @@ async function initializeCaptcha() { try {
   const config = await response.json();
   if (!response.ok || !config.siteKey) throw new Error();
   const script = document.createElement('script'); script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; script.async = true;
-  script.onload = () => window.turnstile.render('#review-captcha', { sitekey: config.siteKey, callback: token => { captchaToken = token; submit.disabled = false; status.textContent = ''; }, 'expired-callback': () => { captchaToken = ''; submit.disabled = true; status.textContent = 'Please complete the verification again.'; }, 'error-callback': () => { captchaToken = ''; submit.disabled = true; status.textContent = 'Verification is unavailable. Please try again later.'; } });
+  script.onload = () => window.turnstile.render('#review-captcha', { sitekey: config.siteKey, action: 'review_submit', callback: token => { captchaToken = token; submit.disabled = false; status.textContent = ''; }, 'expired-callback': () => { captchaToken = ''; submit.disabled = true; status.textContent = 'Please complete the verification again.'; }, 'error-callback': () => { captchaToken = ''; submit.disabled = true; status.textContent = 'Verification is unavailable. Please try again later.'; } });
   script.onerror = () => { status.textContent = 'Verification is unavailable. Please try again later.'; };
   document.head.append(script); status.textContent = 'Complete the verification to submit.';
 } catch { status.textContent = 'Review submissions are temporarily unavailable. Please try again later.'; } }

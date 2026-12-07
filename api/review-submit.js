@@ -32,7 +32,7 @@ export default async function handler(req, res) {
     if (rate > 5) return res.status(429).json({ error: 'Too many attempts. Please try again later.' });
     const verify = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ secret: process.env.TURNSTILE_SECRET_KEY, response: input.captchaToken, remoteip: ip }), signal: AbortSignal.timeout(5000) });
     const challenge = await verify.json();
-    if (!verify.ok || !challenge.success || challenge.hostname !== 'aloshrine.ink') return res.status(400).json({ error: 'Verification failed. Please try again.' });
+    if (!verify.ok || !challenge.success || challenge.hostname !== 'aloshrine.ink' || challenge.action !== 'review_submit') return res.status(400).json({ error: 'Verification failed. Please try again.' });
     const hash = createHash('sha256').update([input.name.toLowerCase(), input.body, input.rating].join('\0')).digest('hex');
     duplicateKey = `review:duplicate:${hash}`;
     if (await redis(['SET', duplicateKey, '1', 'EX', '86400', 'NX']) !== 'OK') { duplicateKey = null; return res.status(429).json({ error: 'This review was recently submitted.' }); }

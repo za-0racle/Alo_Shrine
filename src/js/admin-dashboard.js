@@ -66,6 +66,12 @@ export async function renderDashboard(client, target) {
       if (filters.search) query = query.ilike('title', `%${filters.search.replace(/[%_\\]/g, '\\$&')}%`);
       if (/^[1-9]\d*$/.test(filters.category || '')) query = query.eq('category_id', Number(filters.category));
       query = query.order('updated_at', { ascending: filters.sort === 'oldest' }).range(page * 20, page * 20 + 20);
+    } else if (key === 'media') {
+      if (filters.search) query = query.ilike('file_name', `%${filters.search.replace(/[%_\\]/g, '\\$&')}%`);
+      query = query.order('created_at', { ascending: false }).range(page * 20, page * 20 + 20);
+    } else if (key === 'messages') {
+      if (filters.search) query = query.ilike('name', `%${filters.search.replace(/[%_\\]/g, '\\$&')}%`);
+      query = query.order('created_at', { ascending: filters.sort === 'oldest' }).range(page * 20, page * 20 + 20);
     } else query = query.limit(100);
     const { data, error } = await query;
     if (!active() || current !== generation) return;
@@ -90,6 +96,8 @@ export async function renderDashboard(client, target) {
       const controls = el('div', null, 'blog-filters'); controls.append(search, status, category, sort, button('Filter', () => list(key, 0, { search: search.value.trim(), status: status.value, category: category.value, sort: sort.value }))); panel.append(controls);
     }
     if (key === 'media') {
+      const search = document.createElement('input'); search.placeholder = 'Search file names'; search.value = filters.search || ''; search.maxLength = 100;
+      const filterControls = el('div', null, 'blog-filters'); filterControls.append(search, button('Search', () => list(key, 0, { search: search.value.trim() }))); panel.append(filterControls);
       const picker = document.createElement('input'); picker.type = 'file'; picker.accept = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
       picker.addEventListener('change', async () => {
         const file = picker.files[0]; if (!file) return;
@@ -100,10 +108,16 @@ export async function renderDashboard(client, target) {
         const uploaded = await client.storage.from('site-media').upload(path, file, { contentType: file.type, upsert: false });
         if (uploaded.error) { progress.textContent = 'Upload failed.'; picker.disabled = false; return; }
         const url = client.storage.from('site-media').getPublicUrl(path).data.publicUrl;
-        const result = await db.from('media').insert({ url, file_name: file.name, bucket_name: 'site-media', storage_path: path, file_size: file.size, mime_type: file.type, alt_text: '' });
-        if (result.error) { await client.storage.from('site-media').remove([path]); progress.textContent = 'Could not save media information.'; picker.disabled = false; } else list(key);
+        let width = null, height = null; try { const bitmap = await createImageBitmap(file); width = bitmap.width; height = bitmap.height; bitmap.close(); } catch {}
+        const result = await db.from('media').insert({ url, file_name: file.name, bucket_name: 'site-media', storage_path: path, file_size: file.size, mime_type: file.type, alt_text: '', width, height });
+        if (result.error) { const cleanup = await client.storage.from('site-media').remove([path]); progress.textContent = cleanup.error ? 'Could not save media information or clean up the upload; inspect storage.' : 'Could not save media information.'; picker.disabled = false; } else list(key);
       });
       panel.append(el('p', 'Upload public images only. Maximum 10 MB.'), picker);
+    }
+    if (key === 'messages') {
+      const search = document.createElement('input'); search.placeholder = 'Search sender names'; search.value = filters.search || ''; search.maxLength = 100;
+      const sort = document.createElement('select'); sort.append(new Option('Newest first', 'newest'), new Option('Oldest first', 'oldest')); sort.value = filters.sort || 'newest';
+      const controls = el('div', null, 'blog-filters'); controls.append(search, sort, button('Search', () => list(key, 0, { search: search.value.trim(), sort: sort.value }))); panel.append(controls);
     }
     if (key === 'categories' || key === 'tags') panel.append(button(`Add ${key === 'tags' ? 'tag' : 'category'}`, async () => {
       const name = prompt('Name:')?.trim(); if (!name) return;
@@ -112,7 +126,7 @@ export async function renderDashboard(client, target) {
       const result = await db.from(key).insert({ name, slug }); if (result.error) alert('Unable to add the record.'); else list(key);
     }));
     if (!data.length) { panel.append(el('p', 'No records yet.')); return; }
-    for (const row of ['reviews', 'posts'].includes(key) ? data.slice(0, 20) : data) {
+    for (const row of ['reviews', 'posts', 'media', 'messages'].includes(key) ? data.slice(0, 20) : data) {
       const item = el('article', null, 'admin-record'); item.append(el('strong', config.label(row)));
       if (row.body) item.append(el('p', row.body));
       if (row.message) item.append(el('p', row.message));
@@ -199,7 +213,7 @@ export async function renderDashboard(client, target) {
       }
       panel.append(item);
     }
-    if (['reviews', 'posts'].includes(key)) { const pager = el('div', null, 'admin-actions'); if (page > 0) pager.append(button('Previous', () => list(key, page - 1, filters))); if (data.length > 20) pager.append(button('Next', () => list(key, page + 1, filters))); panel.append(pager); }
+    if (['reviews', 'posts', 'media', 'messages'].includes(key)) { const pager = el('div', null, 'admin-actions'); if (page > 0) pager.append(button('Previous', () => list(key, page - 1, filters))); if (data.length > 20) pager.append(button('Next', () => list(key, page + 1, filters))); panel.append(pager); }
   }
   nav.append(button('Overview', overview));
   for (const [key, section] of Object.entries(sections)) nav.append(button(section.title, () => list(key)));

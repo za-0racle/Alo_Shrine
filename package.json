@@ -10,11 +10,20 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "playwright-core": "^1.65.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-image": "^3.35.2",
+    "@tiptap/extension-table": "^3.35.2",
+    "@tiptap/extension-text-align": "^3.35.2",
+    "@tiptap/html": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "dompurify": "^3.5.1",
     "markdown-it": "^15.0.3",
     "sanitize-html": "^2.18.2",
     "sharp": "^0.35.6",

@@ -21,7 +21,7 @@ WHERE n.nspname = 'public' AND p.proname IN ('is_site_admin', 'submit_site_revie
 ORDER BY p.proname;
 
 SELECT id, public, file_size_limit, allowed_mime_types FROM storage.buckets WHERE id IN ('site-media', 'review-avatars');
-SELECT EXISTS (SELECT 1 FROM alo_site.admin_profiles a JOIN auth.users u ON u.id = a.auth_user_id WHERE lower(u.email) = lower('adedokun.khaleed@kingshouselearning.com')) AS specified_admin_has_profile;
+SELECT EXISTS (SELECT 1 FROM alo_site.admin_profiles a JOIN auth.users u ON u.id = a.auth_user_id WHERE lower(u.email) = lower('adedokunkhaleed@gmail.com')) AS specified_admin_has_profile;
 SELECT pg_get_viewdef('public.published_posts'::regclass, true) AS published_posts_definition;
 SELECT pg_get_viewdef('public.approved_reviews'::regclass, true) AS approved_reviews_definition;
 SELECT event_object_table, trigger_name, action_statement FROM information_schema.triggers WHERE trigger_schema = 'alo_site' ORDER BY event_object_table, trigger_name;
