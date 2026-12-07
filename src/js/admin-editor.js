@@ -41,9 +41,12 @@ export async function openEditor(client, panel, post, back) {
     const result = post ? await db.from('posts').update(payload).eq('id', post.id).select('id').single() : await db.from('posts').insert(payload).select('id').single();
     if (result.error) { notice.textContent = 'Unable to save the article. Check the slug and try again.'; save.disabled = false; return; }
     const id = result.data.id, selectedTags = [...tagSelect.selectedOptions].map(option => Number(option.value));
-    const removed = await db.from('post_tags').delete().eq('post_id', id);
-    const added = !removed.error && selectedTags.length ? await db.from('post_tags').insert(selectedTags.map(tag_id => ({ post_id: id, tag_id }))) : { error: removed.error };
-    if (added.error) { notice.textContent = 'Article saved, but tags could not be updated. Open it again to retry.'; save.disabled = false; return; }
+    const oldTags = links.data.map(link => Number(link.tag_id));
+    const toAdd = selectedTags.filter(tag => !oldTags.includes(tag));
+    const toRemove = oldTags.filter(tag => !selectedTags.includes(tag));
+    const added = toAdd.length ? await db.from('post_tags').insert(toAdd.map(tag_id => ({ post_id: id, tag_id }))) : { error: null };
+    const removed = !added.error && toRemove.length ? await db.from('post_tags').delete().eq('post_id', id).in('tag_id', toRemove) : { error: null };
+    if (added.error || removed.error) { notice.textContent = 'Article saved, but tags could not be fully updated. Open it again to retry.'; save.disabled = false; return; }
     back();
   });
   panel.replaceChildren(el('h3', post ? 'Edit article' : 'New article'), form);

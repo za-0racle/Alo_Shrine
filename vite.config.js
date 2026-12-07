@@ -8,6 +8,7 @@ import reviewAvatar from "./api/review-avatar.js";
 import reviewSubmit from "./api/review-submit.js";
 import editorial from "./api/editorial.js";
 import article from "./api/article.js";
+import deleteReview from "./api/admin/review-delete.js";
 
 const pages = [
   "index",
@@ -34,7 +35,7 @@ export default defineConfig(({ mode }) => ({
       for (const key of ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "REVIEW_SUBMISSIONS_ENABLED", "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "REVIEW_RATE_LIMIT_SALT"]) {
         if (!process.env[key] && env[key]) process.env[key] = env[key];
       }
-      const handlers = { "/api/auth-config": authConfig, "/api/admin/session": adminSession, "/api/reviews": reviews, "/api/review-avatar": reviewAvatar, "/api/review-submit": reviewSubmit, "/api/editorial": editorial };
+      const handlers = { "/api/auth-config": authConfig, "/api/admin/session": adminSession, "/api/admin/review-delete": deleteReview, "/api/reviews": reviews, "/api/review-avatar": reviewAvatar, "/api/review-submit": reviewSubmit, "/api/editorial": editorial };
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url, "http://localhost");
         if (url.pathname === "/reviews" || url.pathname === "/reviews.html") {
@@ -49,7 +50,7 @@ export default defineConfig(({ mode }) => ({
         if (!handler) return next();
         req.query = Object.fromEntries(url.searchParams);
         if (articleMatch) req.query.slug = articleMatch[1];
-        if (url.pathname === '/api/review-submit' && req.method === 'POST') {
+        if ((url.pathname === '/api/review-submit' || url.pathname === '/api/admin/review-delete') && req.method === 'POST') {
           let body = '';
           for await (const chunk of req) { body += chunk; if (body.length > 3_000_000) { res.statusCode = 413; return res.end(); } }
           try { req.body = JSON.parse(body); } catch { res.statusCode = 400; return res.end(); }

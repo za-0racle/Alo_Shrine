@@ -1221,6 +1221,7 @@
 .blog-filters { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin: 1.5rem 0; }
 .blog-filters label { display: grid; gap: .3rem; }
 .blog-filters input, .blog-filters select { max-width: 220px; padding: .65rem; border: 1px solid var(--border); border-radius: .5rem; background: var(--surface); color: var(--text); }
+@media (max-width: 520px) { .blog-filters label { width: 100%; min-width: 0; } .blog-filters input, .blog-filters select { width: 100%; max-width: none; } }
 .button[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .testimonial-card { transition: none; } .testimonial-card:hover { transform: none; } }
 .admin-container { max-width: 620px; }

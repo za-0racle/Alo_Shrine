@@ -61,6 +61,11 @@ export async function renderDashboard(client, target) {
       if (/^[1-5]$/.test(filters.rating || '')) query = query.eq('rating', Number(filters.rating));
       if (filters.search) query = query.ilike('reviewer_name', `%${filters.search.replace(/[%_\\]/g, '\\$&')}%`);
       query = query.order('submitted_at', { ascending: false }).range(page * 20, page * 20 + 20);
+    } else if (key === 'posts') {
+      if (['draft', 'published', 'archived'].includes(filters.status)) query = query.eq('status', filters.status);
+      if (filters.search) query = query.ilike('title', `%${filters.search.replace(/[%_\\]/g, '\\$&')}%`);
+      if (/^[1-9]\d*$/.test(filters.category || '')) query = query.eq('category_id', Number(filters.category));
+      query = query.order('updated_at', { ascending: filters.sort === 'oldest' }).range(page * 20, page * 20 + 20);
     } else query = query.limit(100);
     const { data, error } = await query;
     if (!active() || current !== generation) return;
@@ -72,7 +77,18 @@ export async function renderDashboard(client, target) {
       const ratingFilter = document.createElement('select'); for (const v of ['', '1', '2', '3', '4', '5']) ratingFilter.append(new Option(v ? `${v} stars` : 'All ratings', v)); ratingFilter.value = filters.rating || '';
       const controls = el('div', null, 'blog-filters'); controls.append(search, statusFilter, ratingFilter, button('Filter', () => list(key, 0, { search: search.value.trim(), status: statusFilter.value, rating: ratingFilter.value }))); panel.append(controls);
     }
-    if (key === 'posts') panel.append(button('New article', async () => { const { openEditor } = await import('./admin-editor.js'); await openEditor(client, panel, null, () => list('posts')); }));
+    if (key === 'posts') {
+      panel.append(button('New article', async () => { const { openEditor } = await import('./admin-editor.js'); await openEditor(client, panel, null, () => list('posts')); }));
+      const search = document.createElement('input'); search.placeholder = 'Search titles'; search.value = filters.search || ''; search.maxLength = 100;
+      const status = document.createElement('select'); for (const v of ['', 'draft', 'published', 'archived']) status.append(new Option(v || 'All statuses', v)); status.value = filters.status || '';
+      const category = document.createElement('select'); category.append(new Option('All categories', ''));
+      const categoryResult = await db.from('categories').select('id,name').order('sort_order');
+      if (!active() || current !== generation) return;
+      if (!categoryResult.error) for (const item of categoryResult.data) category.append(new Option(item.name, item.id));
+      category.value = filters.category || '';
+      const sort = document.createElement('select'); sort.append(new Option('Recently updated', 'newest'), new Option('Oldest updated', 'oldest')); sort.value = filters.sort || 'newest';
+      const controls = el('div', null, 'blog-filters'); controls.append(search, status, category, sort, button('Filter', () => list(key, 0, { search: search.value.trim(), status: status.value, category: category.value, sort: sort.value }))); panel.append(controls);
+    }
     if (key === 'media') {
       const picker = document.createElement('input'); picker.type = 'file'; picker.accept = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
       picker.addEventListener('change', async () => {
@@ -96,7 +112,7 @@ export async function renderDashboard(client, target) {
       const result = await db.from(key).insert({ name, slug }); if (result.error) alert('Unable to add the record.'); else list(key);
     }));
     if (!data.length) { panel.append(el('p', 'No records yet.')); return; }
-    for (const row of key === 'reviews' ? data.slice(0, 20) : data) {
+    for (const row of ['reviews', 'posts'].includes(key) ? data.slice(0, 20) : data) {
       const item = el('article', null, 'admin-record'); item.append(el('strong', config.label(row)));
       if (row.body) item.append(el('p', row.body));
       if (row.message) item.append(el('p', row.message));
@@ -168,13 +184,22 @@ export async function renderDashboard(client, target) {
             else await list(key, page, filters);
           }));
         }
-        if (!row.avatar_path) actions.append(button('Delete', async event => { if (!confirm('Permanently delete this review?')) return; event.currentTarget.disabled = true; const result = await db.from('reviews').delete().eq('id', row.id); if (result.error) { event.currentTarget.disabled = false; alert('Unable to delete the review.'); } else list(key, page, filters); }));
-        else item.append(el('p', 'Deletion is unavailable for reviews with photos until secure image cleanup is configured.'));
+        actions.append(button('Delete', async event => {
+          if (!confirm('Permanently delete this review and its photo?')) return;
+          event.currentTarget.disabled = true;
+          const { data } = await client.auth.getSession();
+          try {
+            const response = await fetch('/api/admin/review-delete', { method: 'POST', headers: { Authorization: `Bearer ${data.session?.access_token || ''}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: row.id }) });
+            const result = await response.json(); if (!response.ok) throw new Error(result.error);
+            if (!result.photoCleanup) alert('The review was deleted, but the photo could not be removed. Contact the site administrator.');
+            list(key, page, filters);
+          } catch { event.currentTarget.disabled = false; alert('Unable to delete the review. Check that photo cleanup is configured.'); }
+        }));
         item.append(actions);
       }
       panel.append(item);
     }
-    if (key === 'reviews') { const pager = el('div', null, 'admin-actions'); if (page > 0) pager.append(button('Previous', () => list(key, page - 1, filters))); if (data.length > 20) pager.append(button('Next', () => list(key, page + 1, filters))); panel.append(pager); }
+    if (['reviews', 'posts'].includes(key)) { const pager = el('div', null, 'admin-actions'); if (page > 0) pager.append(button('Previous', () => list(key, page - 1, filters))); if (data.length > 20) pager.append(button('Next', () => list(key, page + 1, filters))); panel.append(pager); }
   }
   nav.append(button('Overview', overview));
   for (const [key, section] of Object.entries(sections)) nav.append(button(section.title, () => list(key)));
