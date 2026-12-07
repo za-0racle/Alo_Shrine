@@ -1,104 +1,99 @@
-import { createAuthClient } from '@neon/auth';
+import { createBrowserSupabase } from './supabase.js';
 
 const login = document.querySelector('#admin-login');
 const dashboard = document.querySelector('#admin-dashboard');
-const status = document.querySelector('#admin-status');
-const submit = login.querySelector('button');
-const requestCode = document.querySelector('#admin-request-code');
+const requestReset = document.querySelector('#admin-request-code');
 const setPassword = document.querySelector('#admin-set-password');
 const setupEmail = document.querySelector('#setup-email');
-let auth;
+const status = document.querySelector('#admin-status');
+let supabase;
+let recovery = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
 
-function showForm(form) {
-  for (const element of [login, requestCode, setPassword, dashboard]) element.hidden = element !== form;
-  status.textContent = '';
+function show(form, message = '') {
+  for (const element of [login, requestReset, setPassword, dashboard]) element.hidden = element !== form;
+  document.querySelector('.admin-container').classList.toggle('admin-container-wide', form === dashboard);
+  if (form !== dashboard) document.querySelector('#admin-dashboard-content').replaceChildren();
+  status.textContent = message;
 }
-
+async function checkAccess(session) {
+  if (!session) { show(login); return; }
+  let response;
+  try {
+    response = await fetch('/api/admin/session', { headers: { Authorization: `Bearer ${session.access_token}` }, cache: 'no-store' });
+  } catch {
+    show(login, 'Signed in, but administrator access could not be checked. Check your connection and reload this page.');
+    return;
+  }
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      await supabase.auth.signOut();
+      show(login, response.status === 403 ? 'This account does not have administrator access.' : 'Your session has expired. Please sign in again.');
+    } else {
+      show(login, 'Signed in, but administrator access is unavailable. The administrator database setup may still be required.');
+    }
+    return;
+  }
+  show(dashboard);
+  const { renderDashboard } = await import('./admin-dashboard.js');
+  await renderDashboard(supabase, document.querySelector('#admin-dashboard-content'));
+}
 document.querySelector('#start-password-setup').addEventListener('click', () => {
   setupEmail.value = document.querySelector('#admin-email').value.trim();
-  showForm(requestCode);
-  setupEmail.focus();
+  show(requestReset); setupEmail.focus();
 });
-document.querySelectorAll('[data-back-to-login]').forEach((button) => button.addEventListener('click', () => {
-  setPassword.reset(); showForm(login);
+document.querySelectorAll('[data-back-to-login]').forEach(button => button.addEventListener('click', async () => {
+  setPassword.reset();
+  if (recovery && supabase) await supabase.auth.signOut();
+  recovery = false; show(login);
 }));
-
-requestCode.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const button = requestCode.querySelector('[type=submit]');
-  button.disabled = true; status.textContent = 'Sending code…';
+requestReset.addEventListener('submit', async event => {
+  event.preventDefault(); const button = requestReset.querySelector('[type=submit]'); button.disabled = true;
+  status.textContent = 'Sending recovery link…';
   try {
-    const { data, error } = await auth.emailOtp.requestPasswordReset({ email: setupEmail.value.trim() });
-    if (error || data?.success !== true) throw error || new Error('Unexpected response');
-    showForm(setPassword);
-    status.textContent = 'If the account can receive a code, check your email, including your spam folder.';
-    document.querySelector('#setup-code').focus();
-  } catch { status.textContent = 'Could not send a code. Please try again later.'; }
+    const { error } = await supabase.auth.resetPasswordForEmail(setupEmail.value.trim(), { redirectTo: `${location.origin}/admin.html` });
+    if (error) throw error;
+    status.textContent = 'If the account exists, check your email for a recovery link.';
+  } catch { status.textContent = 'Could not send a recovery link. Please try again later.'; }
   finally { button.disabled = false; }
 });
-
-setPassword.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const password = document.querySelector('#setup-password');
-  const confirmation = document.querySelector('#setup-confirm');
+setPassword.addEventListener('submit', async event => {
+  event.preventDefault(); const password = document.querySelector('#setup-password'), confirmation = document.querySelector('#setup-confirm');
   if (password.value !== confirmation.value) { status.textContent = 'The passwords do not match.'; return; }
-  const button = setPassword.querySelector('[type=submit]');
-  button.disabled = true; status.textContent = 'Saving password…';
+  const button = setPassword.querySelector('[type=submit]'); button.disabled = true; status.textContent = 'Saving password…';
   try {
-    const { data, error } = await auth.emailOtp.resetPassword({ email: setupEmail.value.trim(), otp: document.querySelector('#setup-code').value.trim(), password: password.value });
-    if (error || data?.success !== true) throw error || new Error('Unexpected response');
-    document.querySelector('#admin-email').value = setupEmail.value.trim();
-    setPassword.reset(); showForm(login);
-    status.textContent = 'Password saved. You can now sign in.';
-  } catch { status.textContent = 'Could not save the password. Check the code and password, or request a new code.'; }
+    const { error } = await supabase.auth.updateUser({ password: password.value });
+    if (error) throw error;
+    setPassword.reset(); await supabase.auth.signOut(); recovery = false;
+    show(login, 'Password saved. Please sign in.');
+  } catch { status.textContent = 'Could not save the password. The recovery link may have expired.'; }
   finally { button.disabled = false; }
 });
-
-async function checkAccess() {
-  const { data, error } = await auth.getSession();
-  if (error) throw new Error('Unable to check your session.');
-  if (!data?.user) { dashboard.hidden = true; login.hidden = false; status.textContent = ''; return; }
-  const token = await auth.token();
-  if (token.error || !token.data?.token) throw new Error('Unable to verify your session.');
-  const response = await fetch('/api/admin/session', { headers: { Authorization: `Bearer ${token.data.token}` }, cache: 'no-store' });
-  if (!response.ok) {
-    dashboard.hidden = true; login.hidden = true;
-    status.textContent = response.status === 403 ? 'This account does not have administrator access.' : 'Administrator access is not available yet.';
-    await auth.signOut(); login.hidden = false; return;
-  }
-  login.hidden = true; dashboard.hidden = false; status.textContent = '';
-}
-
-login.addEventListener('submit', async (event) => {
-  event.preventDefault(); submit.disabled = true; status.textContent = 'Signing in…';
+login.addEventListener('submit', async event => {
+  event.preventDefault(); const button = login.querySelector('[type=submit]'); button.disabled = true; status.textContent = 'Signing in…';
   try {
-    const { error } = await auth.signIn.email({ email: document.querySelector('#admin-email').value.trim(), password: document.querySelector('#admin-password').value });
+    const { data, error } = await supabase.auth.signInWithPassword({ email: document.querySelector('#admin-email').value.trim(), password: document.querySelector('#admin-password').value });
     document.querySelector('#admin-password').value = '';
-    if (error) { status.textContent = error.message || 'Sign-in failed. Please check your details.'; return; }
-    await checkAccess();
-  } catch (error) {
-    if (error?.status === 401 || error?.code === 'INVALID_EMAIL_OR_PASSWORD') {
-      status.textContent = 'Incorrect email or password. Please check your details and try again.';
-    } else if (error?.status === 403) {
-      status.textContent = 'Sign-in was denied. Check whether your email is verified and this site is allowed in Neon Auth.';
-    } else {
-      status.textContent = 'Could not reach or verify the sign-in service. Check your connection and try again.';
-    }
-  }
-  finally { submit.disabled = false; }
+    if (error) { show(login, error.status === 400 ? 'Incorrect email or password, or email not confirmed.' : 'Unable to sign in. Please try again.'); return; }
+    await checkAccess(data.session);
+  } catch { show(login, 'Could not reach the sign-in service. Please try again.'); }
+  finally { button.disabled = false; }
 });
 document.querySelector('#admin-logout').addEventListener('click', async () => {
-  try { await auth.signOut(); dashboard.hidden = true; login.hidden = false; status.textContent = 'Signed out.'; }
-  catch { status.textContent = 'Unable to sign out. Please try again.'; }
+  const { error } = await supabase.auth.signOut();
+  if (error) status.textContent = 'Unable to sign out. Please try again.';
+  else show(login, 'Signed out.');
 });
-
 async function initialize() {
- try {
-  const response = await fetch('/api/auth-config', { cache: 'no-store' });
-  if (!response.ok) throw new Error('Missing configuration');
-  const { authUrl } = await response.json();
-  auth = createAuthClient(authUrl);
-  await checkAccess();
- } catch { status.textContent = 'Sign-in is unavailable. Please try again later.'; }
+  try {
+    supabase = await createBrowserSupabase();
+    supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') { recovery = true; show(setPassword); }
+      if (event === 'SIGNED_OUT' && !recovery) show(login);
+    });
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+    if (recovery) { if (data.session) show(setPassword); else show(login, 'The recovery link is invalid or expired.'); return; }
+    await checkAccess(data.session);
+  } catch { show(null, 'Sign-in is not configured or is unavailable.'); }
 }
 initialize();

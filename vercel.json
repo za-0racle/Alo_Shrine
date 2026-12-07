@@ -1,7 +1,13 @@
 {
   "cleanUrls": false,
   "trailingSlash": false,
+  "rewrites": [
+    { "source": "/blog/:slug", "destination": "/api/article?slug=:slug" },
+    { "source": "/review", "destination": "/review.html" }
+  ],
   "redirects": [
+    { "source": "/reviews", "destination": "/#testimonials", "permanent": true },
+    { "source": "/reviews.html", "destination": "/#testimonials", "permanent": true },
     {
       "source": "/index.html",
       "destination": "/",

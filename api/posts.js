@@ -1,23 +1,19 @@
-import { database, respondError } from './_lib/database.js';
+import { supabaseClient } from './_lib/supabase.js';
 import { postSlugSchema } from './_lib/validation.js';
-
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return res.status(405).json({ error: 'Method not allowed.' });
-  }
+  if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ error: 'Method not allowed.' }); }
+  const slug = req.query?.slug;
+  if (slug !== undefined && !postSlugSchema.safeParse(slug).success) return res.status(400).json({ error: 'Invalid post slug.' });
   try {
-    const sql = database();
-    const slug = req.query?.slug;
+    const client = supabaseClient();
     if (slug !== undefined) {
-      if (!postSlugSchema.safeParse(slug).success) {
-        return res.status(400).json({ error: 'Invalid post slug.' });
-      }
-      const rows = await sql`SELECT slug, title, excerpt, body, category, published_at FROM alo_site.posts WHERE slug = ${slug} AND status = 'published' AND published_at <= now() LIMIT 1`;
-      return rows.length ? res.status(200).json({ post: rows[0] }) : res.status(404).json({ error: 'Post not found.' });
+      const { data, error } = await client.from('published_posts').select('slug,title,excerpt,body,category,published_at').eq('slug', slug).maybeSingle();
+      if (error) throw error;
+      return data ? res.status(200).json({ post: data }) : res.status(404).json({ error: 'Post not found.' });
     }
-    const posts = await sql`SELECT slug, title, excerpt, category, published_at FROM alo_site.posts WHERE status = 'published' AND published_at <= now() ORDER BY published_at DESC, id DESC LIMIT 50`;
-    return res.status(200).json({ posts });
-  } catch (error) { return respondError(res, error); }
+    const { data, error } = await client.from('published_posts').select('slug,title,excerpt,category,published_at').order('published_at', { ascending: false }).limit(50);
+    if (error) throw error;
+    return res.status(200).json({ posts: data });
+  } catch { console.error('Posts service failed'); return res.status(503).json({ error: 'The service is temporarily unavailable.' }); }
 }

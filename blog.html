@@ -32,15 +32,19 @@
       <section class="page-hero writing-hero">
         <div class="container reveal">
           <span class="eyebrow">The blog</span>
-          <h1>Ideas that shape people and progress.</h1>
+          <h1>Ideas, Knowledge &amp; Perspectives.</h1>
           <p class="lead">
-            Articles, observations and practical notes across technology, data,
-            education and entrepreneurship.
+            Exploring the intersections of technology, politics, history, data,
+            society, innovation and the ideas shaping our world.
           </p>
         </div>
       </section>
       <section class="section surface-section">
         <div class="container">
+          <div id="editorial-blog"><div class="writing-intro"><div><span class="eyebrow">From the blog</span><h2>Latest ideas.</h2></div><p>Explore new perspectives across disciplines.</p></div>
+            <form id="blog-filters" class="blog-filters"><label>Search <input type="search" name="q" maxlength="100" placeholder="Search titles"></label><label>Category <select name="category"><option value="">All categories</option></select></label><label>Tag <input type="text" name="tag" placeholder="Tag slug" pattern="[a-z0-9]+(?:-[a-z0-9]+)*"></label><label>Sort <select name="sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label><button class="button button-small" type="submit">Apply</button></form>
+            <p id="blog-status" role="status">Loading articles…</p><div id="blog-posts" class="article-grid"></div><button id="blog-more" type="button" class="button button-secondary" hidden>Load more</button>
+          </div>
           <div class="writing-intro">
             <div>
               <span class="eyebrow">From the blog</span>
@@ -79,6 +83,7 @@
     <div id="site-footer"></div>
     <script type="module" src="/src/js/main.js"></script>
     <script type="module" src="/src/js/writing.js"></script>
+    <script type="module" src="/src/js/blog.js"></script>
   </body>
 </html>
 

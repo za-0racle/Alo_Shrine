@@ -12,28 +12,27 @@
   <div id="site-header"></div>
   <main id="main-content">
     <section class="page-hero"><div class="container"><span class="eyebrow">Website administration</span><h1>Admin sign in.</h1><p class="lead">Sign in to manage your website.</p></div></section>
-    <section class="section surface-section"><div class="container" style="max-width: 620px">
+    <section class="section surface-section"><div class="container admin-container">
       <form id="admin-login" class="form" hidden>
         <div class="field"><label for="admin-email">Email</label><input id="admin-email" type="email" autocomplete="username" required /></div>
         <div class="field"><label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" required /></div>
         <button class="button" type="submit">Sign in</button>
-        <button class="text-link" id="start-password-setup" type="button">Set up or reset your password</button>
+        <button class="text-link" id="start-password-setup" type="button">Reset your password</button>
       </form>
       <form id="admin-request-code" class="form" hidden>
-        <h2>Set up your password</h2><p>We’ll email you a verification code.</p>
+        <h2>Reset your password</h2><p>We’ll email you a secure recovery link.</p>
         <div class="field"><label for="setup-email">Email</label><input id="setup-email" type="email" autocomplete="email" required /></div>
-        <button class="button" type="submit">Send verification code</button>
+        <button class="button" type="submit">Send recovery link</button>
         <button class="text-link" type="button" data-back-to-login>Back to sign in</button>
       </form>
       <form id="admin-set-password" class="form" hidden>
-        <h2>Choose a password</h2><p>Enter the code sent to your email and choose a password.</p>
-        <div class="field"><label for="setup-code">Verification code</label><input id="setup-code" autocomplete="one-time-code" inputmode="numeric" required /></div>
+        <h2>Choose a password</h2><p>Choose a new password for your account.</p>
         <div class="field"><label for="setup-password">New password</label><input id="setup-password" type="password" autocomplete="new-password" minlength="8" required /></div>
         <div class="field"><label for="setup-confirm">Confirm password</label><input id="setup-confirm" type="password" autocomplete="new-password" minlength="8" required /></div>
         <button class="button" type="submit">Save password</button>
         <button class="text-link" type="button" data-back-to-login>Back to sign in</button>
       </form>
-      <div id="admin-dashboard" class="form" hidden><h2>Welcome back.</h2><p>Admin access is active. Content and message management are coming next.</p><button class="button button-secondary" id="admin-logout" type="button">Sign out</button></div>
+      <div id="admin-dashboard" hidden><div class="admin-dashboard-header"><div><span class="eyebrow">Website administration</span><h2>Welcome back.</h2></div><button class="button button-secondary" id="admin-logout" type="button">Sign out</button></div><div id="admin-dashboard-content" aria-live="polite"></div></div>
       <p id="admin-status" class="form-note" role="status" aria-live="polite">Checking sign-in…</p>
     </div></section>
   </main>
