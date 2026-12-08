@@ -1,4 +1,5 @@
 import { createBrowserSupabase } from './supabase.js';
+import { recoveryRedirect } from './auth-redirect.js';
 
 const login = document.querySelector('#admin-login');
 const dashboard = document.querySelector('#admin-dashboard');
@@ -7,7 +8,9 @@ const setPassword = document.querySelector('#admin-set-password');
 const setupEmail = document.querySelector('#setup-email');
 const status = document.querySelector('#admin-status');
 let supabase;
-let recovery = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
+const authFragment = new URLSearchParams(location.hash.slice(1));
+let recovery = authFragment.get('type') === 'recovery';
+const recoveryError = authFragment.has('error') || authFragment.has('error_code');
 
 function show(form, message = '') {
   for (const element of [login, requestReset, setPassword, dashboard]) element.hidden = element !== form;
@@ -50,7 +53,7 @@ requestReset.addEventListener('submit', async event => {
   event.preventDefault(); const button = requestReset.querySelector('[type=submit]'); button.disabled = true;
   status.textContent = 'Sending recovery link…';
   try {
-    const { error } = await supabase.auth.resetPasswordForEmail(setupEmail.value.trim(), { redirectTo: `${location.origin}/admin.html` });
+    const { error } = await supabase.auth.resetPasswordForEmail(setupEmail.value.trim(), { redirectTo: recoveryRedirect(location) });
     if (error) throw error;
     status.textContent = 'If the account exists, check your email for a recovery link.';
   } catch { status.textContent = 'Could not send a recovery link. Please try again later.'; }
@@ -90,6 +93,11 @@ async function initialize() {
       if (event === 'PASSWORD_RECOVERY') { recovery = true; show(setPassword); }
       if (event === 'SIGNED_OUT' && !recovery) show(login);
     });
+    if (recoveryError) {
+      history.replaceState(null, '', location.pathname + location.search);
+      show(login, 'The recovery link is invalid or expired. Please request a new one.');
+      return;
+    }
     const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
     if (recovery) { if (data.session) show(setPassword); else show(login, 'The recovery link is invalid or expired.'); return; }

@@ -1,7 +1,7 @@
 export const profile = {
   name: "Khaleed O. Adedokun",
   fullName: "Adedokun Khaleed Oluwatobiloba",
-  identity: "Tech Educator • Data Analyst",
+  identity: "IT Professional • Tech Educator",
   roles: ["Computer Engineer", "Data Analyst", "Cisco Instructor", "Renewable Energy Specialist"],
   location: "Nigeria",
   message: "iBuild. iInnovate. iEducate.",

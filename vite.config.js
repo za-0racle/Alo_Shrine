@@ -27,10 +27,27 @@ const pages = [
   "404",
 ];
 
+function addMyStoryRoutes(server) {
+  server.middlewares.use((req, res, next) => {
+    const url = new URL(req.url, "http://localhost");
+    if (url.pathname === "/about.html" || url.pathname === "/about" || url.pathname === "/about/") {
+      res.statusCode = 308;
+      res.setHeader("Location", `/my-story${url.search}`);
+      res.end();
+      return;
+    }
+    if (url.pathname === "/my-story") {
+      req.url = `/about.html${url.search}`;
+    }
+    next();
+  });
+}
+
 export default defineConfig(({ mode }) => ({
   plugins: [{
     name: "local-admin-api",
     configureServer(server) {
+      addMyStoryRoutes(server);
       const env = loadEnv(mode, process.cwd(), "");
       for (const key of ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "REVIEW_SUBMISSIONS_ENABLED", "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "REVIEW_RATE_LIMIT_SALT"]) {
         if (!process.env[key] && env[key]) process.env[key] = env[key];
@@ -61,6 +78,9 @@ export default defineConfig(({ mode }) => ({
         try { await handler(req, res); }
         catch { if (!res.headersSent) res.status(500).json({ error: "The service is temporarily unavailable." }); else res.end(); }
       });
+    },
+    configurePreviewServer(server) {
+      addMyStoryRoutes(server);
     },
   }],
   build: {

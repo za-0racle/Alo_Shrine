@@ -47,7 +47,7 @@ Run `npm test` and `npm run build` to check the local foundation. Live Auth, RLS
 
 ## Dashboard and review setup
 
-In Supabase Authentication ? URL Configuration, set the Site URL to `https://aloshrine.ink`. Add `http://localhost:5173/admin.html` and `https://aloshrine.ink/admin.html` to Redirect URLs, and configure email delivery for password recovery.
+In Supabase Authentication -> URL Configuration, set the Site URL to `https://aloshrine.ink`. Add the exact production Redirect URL `https://aloshrine.ink/admin.html`. For local testing, additionally allow `http://localhost:5173/admin.html` and, only if used, `http://127.0.0.1:5173/admin.html`. Recovery requests from non-loopback hosts always return to the canonical production URL. The same `/admin.html` page handles login, recovery and password reset; there is no separate callback route. Configure email delivery for password recovery and verify that custom email templates use the supplied redirect URL.
 
 The dashboard queries `alo_site` with the administrator's authenticated session. In Supabase API settings, add `alo_site` to the exposed schemas while retaining existing exposed schemas. First verify the migration's RLS policies and grants; schema exposure does not replace RLS. Do not allow client writes to administrator profiles.
 
@@ -56,3 +56,7 @@ An optional `SUPABASE_SECRET_KEY` (server only, in `.env.local` and Vercel envir
 Run `supabase/verify_security.sql` in the Supabase SQL Editor to inspect table RLS, policies, grants, RPC execution privileges, storage restrictions, the specified administrator profile, public view definitions and audit triggers. Exposure of `alo_site` in the Data API should wait until these checks are reviewed.
 
 New rich-text articles use versioned Tiptap documents in `posts.content_json` as their authoritative content; `body` contains a plain-text fallback. Existing Markdown articles continue to use `body` and are edited without conversion. Unsupported existing structured formats are protected from editing. The server validates editor documents and sanitizes rendered HTML. Chart blocks accept bounded numeric input and render with an accessible data table. Existing external articles remain on the blog page.
+
+## Implementation register
+
+The cumulative website enhancement plan and phase status are recorded in [docs/implementation-register.md](docs/implementation-register.md). Phase 1 is complete and pending visual approval; future phases remain pending implementation.

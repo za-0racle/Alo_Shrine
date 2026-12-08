@@ -14,8 +14,48 @@
   .footer-grid {
     grid-template-columns: 2fr 1fr 1fr;
   }
+  .vision-dimensions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 780px) {
+  .story-chapter-nav {
+    width: calc(100% - 24px);
+  }
+  .vision-mission-grid {
+    grid-template-columns: 1fr;
+  }
+  .vision-dimensions {
+    margin-top: 40px;
+  }
+  .vision-purpose {
+    margin-top: 40px;
+  }
+  .about-introduction-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .about-introduction-copy h1 {
+    font-size: clamp(2.6rem, 7vw, 3.5rem);
+  }
+  .about-introduction-copy .about-heading-line {
+    white-space: normal;
+  }
+  .about-portrait-frame {
+    width: min(100%, 320px);
+  }
+  .dimension-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .dimension-item {
+    border-bottom: 1px solid var(--border);
+  }
+  .dimension-item:nth-child(3) {
+    border-right: 0;
+  }
+  .dimension-item:nth-child(n + 4) {
+    border-bottom: 0;
+  }
   .oracle-hero {
     min-height: 650px;
     background:
@@ -95,6 +135,81 @@
   }
 }
 @media (max-width: 520px) {
+  .story-chapter-links {
+    justify-content: flex-start;
+    gap: 2px;
+  }
+  .story-chapter-link {
+    min-height: 46px;
+    padding-inline: 12px;
+    font-size: 0.74rem;
+  }
+  .story-chapter-marker {
+    flex-wrap: wrap;
+    font-size: 0.62rem;
+  }
+  .vision-intro {
+    margin-bottom: 28px;
+  }
+  .vision-intro h2 {
+    font-size: clamp(2rem, 9vw, 2.5rem);
+  }
+  .vision-mission-grid {
+    gap: 16px;
+  }
+  .vision-card {
+    padding: 24px 20px;
+  }
+  .vision-dimensions-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .vision-dimension {
+    padding: 15px;
+  }
+  .vision-purpose {
+    padding: 30px 20px;
+  }
+  .vision-purpose h3 {
+    font-size: clamp(1.65rem, 8vw, 2.1rem);
+  }
+  .story-page .about-introduction {
+    padding-top: 42px;
+  }
+  .about-introduction-grid {
+    grid-template-columns: 1fr;
+  }
+  .about-introduction-copy {
+    gap: 16px;
+  }
+  .about-introduction-copy h1 {
+    font-size: 2.55rem;
+  }
+  .about-introduction-copy .button-row {
+    width: 100%;
+  }
+  .about-introduction-copy .button {
+    width: 100%;
+  }
+  .about-portrait-frame {
+    width: min(82vw, 330px);
+  }
+  .dimension-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .dimension-item {
+    min-height: 82px;
+    border-right: 1px solid var(--border);
+  }
+  .dimension-item:nth-child(2n) {
+    border-right: 0;
+  }
+  .dimension-item:nth-child(3) {
+    border-right: 1px solid var(--border);
+  }
+  .dimension-item:nth-child(n + 5) {
+    border-bottom: 0;
+  }
   .publication-link {
     align-items: stretch;
     flex-direction: column;
